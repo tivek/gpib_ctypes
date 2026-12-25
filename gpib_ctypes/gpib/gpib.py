@@ -40,7 +40,17 @@ def _load_lib(filename=None):
 
     for libname in libnames:
         try:
-            _lib = loader(libname)
+            if platform.system() == "Windows" and sys.version_info >= (3, 8):
+                # Python 3.8 changed ctypes to load Windows DLLs with
+                # LoadLibraryEx(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS), which
+                # fails when the vendor's gpib-32.dll has dependencies
+                # installed outside System32 (see issue #7). winmode=0
+                # restores plain LoadLibrary resolution; the kwarg does
+                # not exist before 3.8, where the plain behavior is the
+                # default anyway.
+                _lib = ctypes.WinDLL(libname, winmode=0)
+            else:
+                _lib = loader(libname)
             break
         except OSError:
             continue
